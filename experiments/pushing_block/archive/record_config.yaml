@@ -1,0 +1,41 @@
+# Full recording configuration for lerobot-record
+display_data: true
+play_sounds: true
+resume: false
+
+robot:
+  type: lerobot_robot_xarm
+  ip: "192.168.1.218"
+  use_effort: false
+  use_velocity: false
+  use_acceleration: false
+  home_translation: [0.2, 0.0, 0.05]
+  home_orientation_euler: [3.14, 0.0, 0.0]
+
+  # Workspace constraints for pushing task
+  constraint_mode: "xy_only"
+  workspace_x_limits: [200.0, 600.0]
+  workspace_y_limits: [-400.0, 400.0]
+  fix_z_on_start: true
+  fix_rotation_on_start: true
+
+  # Camera configuration
+  cameras:
+    realsense:
+      type: opencv
+      index_or_path: "/dev/video2"
+      fps: 30
+      width: 640
+      height: 480
+
+teleop:
+  type: lerobot_teleoperator_teleop
+  port: 4443
+  host: "0.0.0.0"
+  use_gripper: false
+
+dataset:
+  repo_id: "sebin/xarm7_pushing_block_test"
+  num_episodes: 2
+  single_task: "Push block to target"
+  push_to_hub: false  # Set to true after: huggingface-cli login

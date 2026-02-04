@@ -383,7 +383,8 @@ def record_loop(
 
         # Write to dataset
         if dataset is not None:
-            action_frame = build_dataset_frame(dataset.features, action_values, prefix=ACTION)
+            # Use the actual sent action (filled by robot.send_action) instead of teleop action
+            action_frame = build_dataset_frame(dataset.features, _sent_action, prefix=ACTION)
             frame = {**observation_frame, **action_frame, "task": single_task}
             dataset.add_frame(frame)
 
@@ -482,6 +483,25 @@ def record(cfg: RecordConfig) -> LeRobotDataset:
         robot.connect()
         if teleop is not None:
             teleop.connect()
+
+            # Initialize teleop with robot's current pose for proper synchronization
+            if hasattr(teleop, 'set_initial_pose'):
+                import transforms3d as t3d
+                import numpy as np
+                logging.info(f"Robot type: {type(robot).__name__}")
+                # Get robot's actual Cartesian position (not from Jacobi FK)
+                try:
+                    _, p_init = robot._arm.get_position(is_radian=True)
+                    # Convert from xArm format (mm, rad) to 4x4 transformation matrix (m, rad)
+                    init_T = t3d.affines.compose(
+                        np.array(p_init[:3]) / 1000,  # mm → m
+                        t3d.euler.euler2mat(p_init[3], p_init[4], p_init[5], 'sxyz'),
+                        np.ones(3)
+                    )
+                    teleop.set_initial_pose(init_T)
+                    logging.info(f"Teleop initialized with robot pose: xyz={p_init[:3]}, rpy={p_init[3:6]}")
+                except Exception as e:
+                    logging.warning(f"Cannot initialize teleop pose: {e}")
 
         listener, events = init_keyboard_listener()
 
